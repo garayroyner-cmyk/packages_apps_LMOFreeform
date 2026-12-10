@@ -12,6 +12,7 @@ import android.util.Slog
 import android.view.Display
 import android.view.DisplayInfo
 import android.graphics.Matrix
+import android.graphics.Rect
 import android.view.InputDevice
 import android.view.GestureDetector
 import android.view.Gravity
@@ -41,7 +42,8 @@ class FreeformWindow(
     val handler: Handler,
     val context: Context,
     private val appConfig: AppConfig,
-    val freeformConfig: FreeformConfig
+    val freeformConfig: FreeformConfig,
+    val instanceId: String
 ): TextureView.SurfaceTextureListener, ILMOFreeformDisplayCallback.Stub(), View.OnTouchListener,
     WindowManagerInternal.DisplaySecureContentListener {
 
@@ -120,9 +122,9 @@ class FreeformWindow(
         private const val LEGACY_GESTURE_MODE = "1"
     }
 
-    init {
+    fun initialize() {
         if (LMOFreeformServiceHolder.ping()) {
-            Slog.i(TAG, "FreeformWindow init")
+            Slog.i(TAG, "FreeformWindow init instanceId=$instanceId")
             extractPackageInfo()
             populateFreeformConfig()
             handler.post {
@@ -512,6 +514,34 @@ class FreeformWindow(
         return "${appConfig.packageName},${appConfig.activityName},${appConfig.userId}"
     }
 
+    fun getInstanceId(): String = instanceId
+
+    fun currentBounds(): Rect {
+        val root = freeformRootView
+        val width = root?.width?.takeIf { it > 0 } ?: freeformConfig.width
+        val height = root?.height?.takeIf { it > 0 } ?: freeformConfig.height
+        return Rect(windowParams.x, windowParams.y, windowParams.x + width, windowParams.y + height)
+    }
+
+    fun applyBounds(bounds: Rect): Boolean {
+        if (bounds.width() <= 0 || bounds.height() <= 0) return false
+        val root = freeformRootView ?: return false
+        val layout = freeformWindowView ?: freeformLayout ?: return false
+        val apply = Runnable {
+            runCatching {
+                root.layoutParams = root.layoutParams.apply {
+                    width = bounds.width()
+                    height = bounds.height()
+                }
+                windowParams.x = bounds.left
+                windowParams.y = bounds.top
+                windowManager.updateViewLayout(layout, windowParams)
+            }.onFailure { Slog.e(TAG, "applyBounds failed", it) }
+        }
+        if (handler.looper.isCurrentThread) apply.run() else handler.post(apply)
+        return true
+    }
+
     fun goBack() {
         if (displayId == Display.INVALID_DISPLAY) return
         LMOFreeformServiceHolder.back(displayId)
@@ -685,7 +715,7 @@ class FreeformWindow(
         }
         
         LMOFreeformServiceHolder.releaseFreeform(this)
-        FreeformWindowManager.removeWindow(getFreeformId())
+        FreeformWindowManager.removeWindow(instanceId)
         windowManagerInt.unregisterDisplaySecureContentListener(this)
         
         freeformTaskStackListener?.taskId?.let {
