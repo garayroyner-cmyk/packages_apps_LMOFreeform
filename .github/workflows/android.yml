@@ -6,6 +6,10 @@ on:
       - fix/hyperfloat-multiwindow-control
   workflow_dispatch:
 
+concurrency:
+  group: lmo-freeform-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
