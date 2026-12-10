@@ -5,6 +5,7 @@ import static android.content.Context.CONTEXT_INCLUDE_CODE;
 import static android.os.Process.SYSTEM_UID;
 
 import android.app.PendingIntent;
+import android.graphics.Rect;
 import android.content.Context;
 import android.hardware.display.DisplayManagerInternal;
 import android.os.Binder;
@@ -108,6 +109,50 @@ public class LMOFreeformUIService extends ILMOFreeformUIService.Stub {
             throw new SecurityException("Caller must be system");
         }
         displayManager.releaseFreeform(appToken);
+    }
+
+    @Override
+    public boolean startAppInFreeformWithId(
+            String packageName, String activityName, int userId, int taskId,
+            PendingIntent pendingIntent, int width, int height, int densityDpi, String instanceId) {
+        if (Binder.getCallingUid() != SYSTEM_UID) {
+            throw new SecurityException("Caller must be system");
+        }
+        if (instanceId == null || instanceId.isEmpty()) return false;
+        return FreeformWindowManager.addWindow(
+                handler, systemContext, packageName, activityName, userId, taskId,
+                pendingIntent, width, height, densityDpi, instanceId);
+    }
+
+    @Override
+    public Rect getFreeformBounds(String instanceId) {
+        if (Binder.getCallingUid() != SYSTEM_UID) {
+            throw new SecurityException("Caller must be system");
+        }
+        com.libremobileos.freeform.server.ui.FreeformWindow window =
+                FreeformWindowManager.getWindow(instanceId);
+        return window == null ? null : window.currentBounds();
+    }
+
+    @Override
+    public boolean setFreeformBounds(String instanceId, Rect bounds) {
+        if (Binder.getCallingUid() != SYSTEM_UID) {
+            throw new SecurityException("Caller must be system");
+        }
+        if (bounds == null) return false;
+        com.libremobileos.freeform.server.ui.FreeformWindow window =
+                FreeformWindowManager.getWindow(instanceId);
+        return window != null && window.applyBounds(bounds);
+    }
+
+    @Override
+    public boolean removeFreeformInstance(String instanceId) {
+        if (Binder.getCallingUid() != SYSTEM_UID) {
+            throw new SecurityException("Caller must be system");
+        }
+        if (FreeformWindowManager.getWindow(instanceId) == null) return false;
+        FreeformWindowManager.removeWindow(instanceId, true);
+        return true;
     }
 
     @Override
