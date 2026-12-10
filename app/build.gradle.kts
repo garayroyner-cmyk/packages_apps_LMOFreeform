@@ -61,6 +61,7 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(platform(libs.compose.bom))
     implementation(libs.hiddenapirefineruntime)
+    compileOnly(libs.android.framework.stubs)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(platform(libs.compose.bom))
     ksp(libs.room.compiler)
