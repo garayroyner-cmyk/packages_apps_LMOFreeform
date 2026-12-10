@@ -2,11 +2,7 @@
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {
-    includeBuild("ZygoteLoader") {
-        dependencySubstitution {
-            substitute(module("com.github.kr328.gradle.zygote:runtime")).using(project(":runtime"))
-        }
-    }
+    includeBuild("ZygoteLoader")
     repositories {
         gradlePluginPortal()
         google()
@@ -14,15 +10,10 @@ pluginManagement {
     }
 }
 
-includeBuild("MagicLibrary") {
-    dependencySubstitution {
-        substitute(module("com.github.kr328.magic:library")).using(project(":library"))
-    }
-}
-
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        mavenLocal()
         google()
         mavenCentral()
     }
