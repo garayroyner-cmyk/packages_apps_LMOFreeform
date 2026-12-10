@@ -45,7 +45,7 @@ class FreeformWindow(
     val context: Context,
     private val appConfig: AppConfig,
     val freeformConfig: FreeformConfig,
-    val instanceId: String
+    private val mInstanceId: String
 ): TextureView.SurfaceTextureListener, ILMOFreeformDisplayCallback.Stub(), View.OnTouchListener {
 
     var freeformTaskStackListener: FreeformTaskStackListener? = null
@@ -126,7 +126,7 @@ class FreeformWindow(
 
     fun initialize() {
         if (LMOFreeformServiceHolder.ping()) {
-            Slog.i(TAG, "FreeformWindow init instanceId=$instanceId")
+            Slog.i(TAG, "FreeformWindow init mInstanceId=$mInstanceId")
             extractPackageInfo()
             populateFreeformConfig()
             handler.post {
@@ -568,7 +568,7 @@ class FreeformWindow(
         return "${appConfig.packageName},${appConfig.activityName},${appConfig.userId}"
     }
 
-    fun getInstanceId(): String = instanceId
+    fun getInstanceId(): String = mInstanceId
 
     fun isReady(): Boolean = isInitialized && freeformWindowView?.isAttachedToWindow == true
 
@@ -781,7 +781,7 @@ class FreeformWindow(
             Slog.w(TAG, "destroy called on uninitialized window")
             // Initialization can fail before the window is marked ready. Remove
             // this exact instance so it cannot remain as a stale registry entry.
-            FreeformWindowManager.removeWindow(instanceId)
+            FreeformWindowManager.removeWindow(mInstanceId)
             return
         }
         
@@ -799,7 +799,7 @@ class FreeformWindow(
         }
         
         LMOFreeformServiceHolder.releaseFreeform(this)
-        FreeformWindowManager.removeWindow(instanceId)
+        FreeformWindowManager.removeWindow(mInstanceId)
         unregisterSecureContentListener()
         
         freeformTaskStackListener?.taskId?.let {
