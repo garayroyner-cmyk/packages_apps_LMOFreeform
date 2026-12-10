@@ -129,6 +129,11 @@ class FreeformTaskStackListener(
         }
     }
 
+    // Android framework variants expose this callback under different names.
+    override fun onTaskRequestedOrientationChanged(taskId: Int, requestedOrientation: Int) {
+        onActivityRequestedOrientationChanged(taskId, requestedOrientation)
+    }
+
     override fun onTaskRemovalStarted(taskInfo: ActivityManager.RunningTaskInfo?) {
         val displayId = taskInfo?.displayId ?: return
         if (this.displayId == displayId) {
