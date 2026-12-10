@@ -698,6 +698,9 @@ class FreeformWindow(
         
         if (!isInitialized) {
             Slog.w(TAG, "destroy called on uninitialized window")
+            // Initialization can fail before the window is marked ready. Remove
+            // this exact instance so it cannot remain as a stale registry entry.
+            FreeformWindowManager.removeWindow(instanceId)
             return
         }
         
