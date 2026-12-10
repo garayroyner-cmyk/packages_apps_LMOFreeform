@@ -37,6 +37,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sign
+import java.lang.reflect.InvocationHandler
+import java.lang.reflect.Proxy
 
 class FreeformWindow(
     val handler: Handler,
@@ -44,8 +46,7 @@ class FreeformWindow(
     private val appConfig: AppConfig,
     val freeformConfig: FreeformConfig,
     val instanceId: String
-): TextureView.SurfaceTextureListener, ILMOFreeformDisplayCallback.Stub(), View.OnTouchListener,
-    WindowManagerInternal.DisplaySecureContentListener {
+): TextureView.SurfaceTextureListener, ILMOFreeformDisplayCallback.Stub(), View.OnTouchListener {
 
     var freeformTaskStackListener: FreeformTaskStackListener? = null
     val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -72,6 +73,7 @@ class FreeformWindow(
     private var appPackageName: String = ""
     private var appIcon: Drawable? = null
     private var isInitialized = false
+    private var secureContentListener: Any? = null
 
     private val rotationWatcher = object : IRotationWatcher.Stub() {
         override fun onRotationChanged(rotation: Int) {
@@ -223,7 +225,7 @@ class FreeformWindow(
             destroy("startApp failed")
     }
 
-    override fun onDisplayHasSecureWindowOnScreenChanged(displayId: Int, hasSecureWindowOnScreen: Boolean) {
+    private fun onDisplayHasSecureWindowOnScreenChanged(displayId: Int, hasSecureWindowOnScreen: Boolean) {
         if (displayId != this.displayId) return;
         dlog(TAG, "onDisplayHasSecureWindowOnScreenChanged: $hasSecureWindowOnScreen")
         windowParams.apply {
@@ -238,6 +240,57 @@ class FreeformWindow(
             runCatching { windowManager.updateViewLayout(layout, windowParams) }
                 .onFailure { Slog.e(TAG, "updateViewLayout failed: $it") }
         }
+    }
+
+
+    /**
+     * Resolve the ROM-specific secure-content callback at runtime. Infinity-X
+     * exposes this hidden interface from system_server, but it is not present
+     * in the public Android SDK stubs used by this standalone Gradle build.
+     */
+    private fun registerSecureContentListener() {
+        val listenerClass = Class.forName(
+            "com.android.server.wm.WindowManagerInternal\$DisplaySecureContentListener"
+        )
+        val listener = Proxy.newProxyInstance(
+            listenerClass.classLoader,
+            arrayOf(listenerClass),
+            InvocationHandler { _, method, args ->
+                when (method.name) {
+                    "onDisplayHasSecureWindowOnScreenChanged" -> {
+                        val callbackDisplayId = args?.getOrNull(0) as? Int
+                        val hasSecureWindow = args?.getOrNull(1) as? Boolean
+                        if (callbackDisplayId != null && hasSecureWindow != null) {
+                            onDisplayHasSecureWindowOnScreenChanged(callbackDisplayId, hasSecureWindow)
+                        }
+                    }
+                    "toString" -> "HyperFloatSecureContentListener"
+                    "hashCode" -> System.identityHashCode(secureContentListener)
+                    "equals" -> args?.firstOrNull() === secureContentListener
+                }
+                null
+            }
+        )
+        val register = windowManagerInt.javaClass.methods.firstOrNull {
+            it.name == "registerDisplaySecureContentListener" &&
+                it.parameterTypes.size == 1 &&
+                it.parameterTypes[0] == listenerClass
+        } ?: throw NoSuchMethodException("registerDisplaySecureContentListener")
+        register.invoke(windowManagerInt, listener)
+        secureContentListener = listener
+    }
+
+    private fun unregisterSecureContentListener() {
+        val listener = secureContentListener ?: return
+        val listenerClass = listener.javaClass.interfaces.firstOrNull()
+            ?: throw IllegalStateException("Secure-content listener interface missing")
+        val unregister = windowManagerInt.javaClass.methods.firstOrNull {
+            it.name == "unregisterDisplaySecureContentListener" &&
+                it.parameterTypes.size == 1 &&
+                it.parameterTypes[0] == listenerClass
+        } ?: throw NoSuchMethodException("unregisterDisplaySecureContentListener")
+        unregister.invoke(windowManagerInt, listener)
+        secureContentListener = null
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -397,7 +450,6 @@ class FreeformWindow(
                     WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                     WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
                     WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
-            renderingHints = renderingHints or WindowManager.LayoutParams.RENDERING_HINT_FORCE_HARDWARE_ACCELERATED
             format = PixelFormat.RGBA_8888
             windowAnimations = android.R.style.Animation_Dialog
         }
@@ -408,7 +460,7 @@ class FreeformWindow(
         runCatching {
             windowManager.addView(windowView, windowParams)
             SystemServiceHolder.windowManager.watchRotation(rotationWatcher, Display.DEFAULT_DISPLAY)
-            windowManagerInt.registerDisplaySecureContentListener(this)
+            registerSecureContentListener()
         }.onFailure {
             Slog.e(TAG, "addView failed: $it")
             return false
@@ -748,7 +800,7 @@ class FreeformWindow(
         
         LMOFreeformServiceHolder.releaseFreeform(this)
         FreeformWindowManager.removeWindow(instanceId)
-        windowManagerInt.unregisterDisplaySecureContentListener(this)
+        unregisterSecureContentListener()
         
         freeformTaskStackListener?.taskId?.let {
             if (it != -1 && shouldRemoveTask) {
