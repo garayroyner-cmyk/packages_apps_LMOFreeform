@@ -16,6 +16,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Checkout ZygoteLoader
+        uses: actions/checkout@v4
+        with:
+          repository: Kr328/ZygoteLoader
+          ref: 3.1
+          path: ZygoteLoader
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
