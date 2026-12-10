@@ -1,4 +1,5 @@
 name: LMOFreeform Android build
+run-name: Build with locally published ZygoteLoader and MagicLibrary
 
 on:
   push:
