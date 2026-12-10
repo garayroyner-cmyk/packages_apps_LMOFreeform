@@ -131,7 +131,7 @@ public class LMOFreeformUIService extends ILMOFreeformUIService.Stub {
         }
         com.libremobileos.freeform.server.ui.FreeformWindow window =
                 FreeformWindowManager.getWindow(instanceId);
-        return window == null ? null : window.currentBounds();
+        return window == null || !window.isReady() ? null : window.currentBounds();
     }
 
     @Override
