@@ -15,8 +15,8 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 /**
- * System-UID broker for HyperFloat. Every command is accepted only from root
- * or system; window controls additionally require a random per-instance token.
+ * System-UID broker for HyperFloat. Accept only root/system or the installed
+ * HyperFloat package UID; window controls additionally require a random token.
  */
 class StartFreeformReceiver : BroadcastReceiver() {
     private val logger = Logger(TAG)
@@ -24,6 +24,7 @@ class StartFreeformReceiver : BroadcastReceiver() {
     private data class Grant(val instanceId: String, val ownerUid: Int)
     companion object {
         private const val TAG = "StartFreeformReceiver"
+        private const val HYPERFLOAT_PACKAGE = "com.hyperfloat"
         private const val ACTION = "com.libremobileos.freeform.START_FREEFORM"
         private const val ACTION_CONTROL = "com.libremobileos.freeform.HYPERFLOAT_CONTROL"
         private const val EXTRA_REQUEST_CONTROL = "hyperfloat_request_control"
@@ -39,8 +40,14 @@ class StartFreeformReceiver : BroadcastReceiver() {
 
     private fun callerUid(): Int = sentFromUid
 
-    private fun isTrustedCaller(uid: Int): Boolean =
-        uid == Process.ROOT_UID || uid == Process.SYSTEM_UID
+    private fun isTrustedCaller(context: Context, uid: Int): Boolean {
+        if (uid == Process.ROOT_UID || uid == Process.SYSTEM_UID) return true
+        // HyperFloat sends ordered broadcasts directly from its app process.
+        // Resolve the real sender UID through PackageManager; never trust an
+        // intent extra or caller-supplied package name as an identity claim.
+        val packages = context.packageManager.getPackagesForUid(uid) ?: return false
+        return packages.contains(HYPERFLOAT_PACKAGE)
+    }
 
     private fun finish(result: Bundle) {
         setResultExtras(result)
@@ -49,7 +56,7 @@ class StartFreeformReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val uid = callerUid()
-        if (!isTrustedCaller(uid)) {
+        if (!isTrustedCaller(context, uid)) {
             logger.w("Rejected untrusted caller uid=$uid action=${intent.action}")
             if (isOrderedBroadcast) finish(Bundle().apply { putBoolean(EXTRA_RESULT_OK, false) })
             return
