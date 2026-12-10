@@ -252,7 +252,7 @@ class FreeformWindow(
         val listenerClass = Class.forName(
             "com.android.server.wm.WindowManagerInternal\$DisplaySecureContentListener"
         )
-        val listener = Proxy.newProxyInstance(
+        val listener = java.lang.reflect.Proxy.newProxyInstance(
             listenerClass.classLoader,
             arrayOf(listenerClass),
             InvocationHandler { _, method, args ->
