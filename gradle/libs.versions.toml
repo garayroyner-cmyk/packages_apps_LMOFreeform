@@ -16,6 +16,7 @@ constraintlayout = "2.1.4"
 com-google-android-material-material = "1.9.0"
 hidden-api-bypass = "4.3"
 magic-library = "1.9"
+android-framework-stubs = "14-robolectric-10818077"
 hidden-api-refine = "4.3.0"
 foundation = "1.4.0"
 systemuicontroller = "0.33.0-alpha"
@@ -66,6 +67,7 @@ systemuicontroller = { group = "com.google.accompanist", name = "accompanist-sys
 hiddenapibypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version.ref = "hidden-api-bypass" }
 
 magic-library = { group = "com.github.kr328.magic", name = "library", version.ref = "magic-library"}
+android-framework-stubs = { group = "org.robolectric", name = "android-all", version.ref = "android-framework-stubs" }
 
 hiddenapirefineannotationprocessor = { group = "dev.rikka.tools.refine", name = "annotation-processor", version.ref = "hidden-api-refine"}
 hiddenapirefineannotation = { group = "dev.rikka.tools.refine", name = "annotation", version.ref = "hidden-api-refine"}
