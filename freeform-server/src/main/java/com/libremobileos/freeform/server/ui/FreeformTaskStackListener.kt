@@ -7,6 +7,7 @@ import android.os.Build
 import android.util.Slog
 import android.view.Display
 import android.view.Surface
+import android.window.TaskSnapshot
 import com.libremobileos.freeform.server.Debug.dlog
 import com.libremobileos.freeform.server.LMOFreeformServiceHolder
 import com.libremobileos.freeform.server.SystemServiceHolder
@@ -30,6 +31,9 @@ class FreeformTaskStackListener(
 
     override fun onTaskStackChanged() {
 
+    }
+
+    override fun onTaskSnapshotChanged(taskId: Int, snapshot: TaskSnapshot?) {
     }
 
     override fun onActivityPinned(packageName: String, userId: Int, taskId: Int, stackId: Int) {
@@ -80,9 +84,6 @@ class FreeformTaskStackListener(
             dlog(TAG, "onTaskRemoved $taskId")
             window.destroy("onTaskRemoved", true)
         }
-    }
-
-    override fun onRecentTaskRemovedForAddTask(taskId: Int) {
     }
 
     override fun onTaskMovedToFront(taskInfo: ActivityManager.RunningTaskInfo?) {
