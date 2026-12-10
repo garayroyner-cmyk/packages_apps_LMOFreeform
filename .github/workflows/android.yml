@@ -40,12 +40,23 @@ jobs:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0 ndk;26.1.10909125 cmake;3.22.1'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Publish ZygoteLoader runtime locally
-        run: ./gradlew -p ZygoteLoader --no-daemon :runtime:publishRuntimePublicationToMavenLocal
+      - name: Publish ZygoteLoader runtime locally (retry transient Maven errors)
+        run: |
+          for attempt in 1 2 3 4; do
+            echo "ZygoteLoader publish attempt ${attempt}/4"
+            if ./gradlew -p ZygoteLoader --no-daemon --no-parallel --max-workers=2 :runtime:publishRuntimePublicationToMavenLocal; then
+              exit 0
+            fi
+            if [ "${attempt}" -eq 4 ]; then
+              echo "ZygoteLoader publication failed after 4 attempts"
+              exit 1
+            fi
+            sleep $((attempt * 30))
+          done
       - name: Publish MagicLibrary locally
-        run: ./gradlew -p MagicLibrary --no-daemon :library:publishLibraryPublicationToMavenLocal
+        run: ./gradlew -p MagicLibrary --no-daemon --no-parallel --max-workers=2 :library:publishLibraryPublicationToMavenLocal
       - name: Build LMOFreeform modules
-        run: ./gradlew --no-daemon :service:assembleDebug :freeform-server:assembleRelease :app:assembleDebug
+        run: ./gradlew --no-daemon --no-parallel --max-workers=2 :service:assembleDebug :freeform-server:assembleRelease :app:assembleDebug
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
