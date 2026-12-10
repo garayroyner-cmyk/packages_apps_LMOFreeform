@@ -70,6 +70,45 @@ object LMOFreeformServiceManager {
         }
     }
 
+    fun createWindow(
+        packageName: String, activityName: String, userId: Int, taskId: Int,
+        width: Int, height: Int, densityDpi: Int, instanceId: String
+    ): Boolean {
+        return try {
+            iLMOFreeformService?.startAppInFreeformWithId(
+                packageName, activityName, userId, taskId, null,
+                width, height, densityDpi, instanceId
+            ) ?: false
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to create window instance $instanceId", e)
+            false
+        }
+    }
+
+    fun getWindowBounds(instanceId: String): Rect? {
+        return try { iLMOFreeformService?.getFreeformBounds(instanceId) }
+        catch (e: Exception) {
+            Log.e(TAG, "Failed to get bounds for $instanceId", e)
+            null
+        }
+    }
+
+    fun setWindowBounds(instanceId: String, bounds: Rect): Boolean {
+        return try { iLMOFreeformService?.setFreeformBounds(instanceId, bounds) ?: false }
+        catch (e: Exception) {
+            Log.e(TAG, "Failed to set bounds for $instanceId", e)
+            false
+        }
+    }
+
+    fun removeWindowInstance(instanceId: String): Boolean {
+        return try { iLMOFreeformService?.removeFreeformInstance(instanceId) ?: false }
+        catch (e: Exception) {
+            Log.e(TAG, "Failed to remove instance $instanceId", e)
+            false
+        }
+    }
+
     fun removeFreeform(freeformId: String) {
         try {
             iLMOFreeformService?.removeFreeform(freeformId)
