@@ -30,6 +30,7 @@ dependencies {
     implementation(libs.gson)
     implementation(projects.service)
     implementation(libs.hiddenapirefineruntime)
+    compileOnly(libs.android.framework.stubs)
 }
 
 zygote {
