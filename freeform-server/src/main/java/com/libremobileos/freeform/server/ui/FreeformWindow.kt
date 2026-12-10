@@ -518,6 +518,8 @@ class FreeformWindow(
 
     fun getInstanceId(): String = instanceId
 
+    fun isReady(): Boolean = isInitialized && freeformWindowView?.isAttachedToWindow == true
+
     fun currentBounds(): Rect {
         val root = freeformRootView
         val width = root?.width?.takeIf { it > 0 } ?: freeformConfig.width
