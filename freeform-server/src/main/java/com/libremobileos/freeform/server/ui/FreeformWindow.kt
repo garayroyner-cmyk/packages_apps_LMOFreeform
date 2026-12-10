@@ -387,6 +387,8 @@ class FreeformWindow(
         }
         rootView.addView(view, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         windowParams.apply {
+            // Coordinates exposed to HyperFloat are screen-space bounds around center gravity.
+            gravity = Gravity.CENTER
             type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             width = WindowManager.LayoutParams.WRAP_CONTENT
             height = WindowManager.LayoutParams.WRAP_CONTENT
