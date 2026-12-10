@@ -36,9 +36,13 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0 ndk;26.1.10909125 cmake;3.22.1'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Publish ZygoteLoader runtime locally
+        run: ./gradlew -p ZygoteLoader --no-daemon :runtime:publishRuntimePublicationToMavenLocal
+      - name: Publish MagicLibrary locally
+        run: ./gradlew -p MagicLibrary --no-daemon :library:publishLibraryPublicationToMavenLocal
       - name: Build LMOFreeform modules
         run: ./gradlew --no-daemon :service:assembleDebug :freeform-server:assembleRelease :app:assembleDebug
       - name: Upload APKs
