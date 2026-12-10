@@ -520,7 +520,10 @@ class FreeformWindow(
         val root = freeformRootView
         val width = root?.width?.takeIf { it > 0 } ?: freeformConfig.width
         val height = root?.height?.takeIf { it > 0 } ?: freeformConfig.height
-        return Rect(windowParams.x, windowParams.y, windowParams.x + width, windowParams.y + height)
+        // LMO uses CENTER gravity: convert LayoutParams offsets to screen-space bounds.
+        val left = defaultDisplayWidth / 2 + windowParams.x - width / 2
+        val top = defaultDisplayHeight / 2 + windowParams.y - height / 2
+        return Rect(left, top, left + width, top + height)
     }
 
     fun applyBounds(bounds: Rect): Boolean {
@@ -529,12 +532,27 @@ class FreeformWindow(
         val layout = freeformWindowView ?: freeformLayout ?: return false
         val apply = Runnable {
             runCatching {
+                freeformConfig.width = bounds.width()
+                freeformConfig.height = bounds.height()
+                measureScale()
                 root.layoutParams = root.layoutParams.apply {
-                    width = bounds.width()
-                    height = bounds.height()
+                    width = freeformConfig.width
+                    height = freeformConfig.height
                 }
-                windowParams.x = bounds.left
-                windowParams.y = bounds.top
+                // Keep the virtual display and TextureView buffer in sync with
+                // the resized native window rather than scaling only the chrome.
+                LMOFreeformServiceHolder.resizeFreeform(
+                    this@FreeformWindow,
+                    freeformConfig.freeformWidth,
+                    freeformConfig.freeformHeight,
+                    freeformConfig.densityDpi
+                )
+                freeformView?.surfaceTexture?.setDefaultBufferSize(
+                    freeformConfig.freeformWidth,
+                    freeformConfig.freeformHeight
+                )
+                windowParams.x = bounds.left + bounds.width() / 2 - defaultDisplayWidth / 2
+                windowParams.y = bounds.top + bounds.height() / 2 - defaultDisplayHeight / 2
                 windowManager.updateViewLayout(layout, windowParams)
             }.onFailure { Slog.e(TAG, "applyBounds failed", it) }
         }
