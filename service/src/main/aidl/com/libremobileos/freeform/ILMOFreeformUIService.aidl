@@ -1,6 +1,7 @@
 package com.libremobileos.freeform;
 
 import android.app.PendingIntent;
+import android.graphics.Rect;
 import android.content.ComponentName;
 import android.view.InputEvent;
 import android.view.Surface;
@@ -23,4 +24,10 @@ interface ILMOFreeformUIService {
     void resizeFreeform(IBinder appToken, int width, int height, int densityDpi) = 3;
     void releaseFreeform(IBinder appToken) = 4;
     boolean ping() = 5;
+    // HyperFloat-compatible, instance-scoped controls. Existing transaction IDs remain unchanged.
+    boolean startAppInFreeformWithId(String packageName, String activityName, int userId, int taskId,
+                       in PendingIntent pendingIntent, int width, int height, int densityDpi, String instanceId) = 6;
+    Rect getFreeformBounds(String instanceId) = 7;
+    boolean setFreeformBounds(String instanceId, in Rect bounds) = 8;
+    boolean removeFreeformInstance(String instanceId) = 9;
 }
