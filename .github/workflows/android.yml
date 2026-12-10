@@ -22,6 +22,12 @@ jobs:
           repository: Kr328/ZygoteLoader
           ref: 3.1
           path: ZygoteLoader
+      - name: Checkout MagicLibrary
+        uses: actions/checkout@v4
+        with:
+          repository: Kr328/MagicLibrary
+          ref: 9af46b8ef17409f65fcbc623ffa6603f85bb1f0c
+          path: MagicLibrary
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
