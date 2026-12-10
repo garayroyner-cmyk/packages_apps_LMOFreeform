@@ -93,6 +93,27 @@ class StartFreeformReceiver : BroadcastReceiver() {
                 finish(Bundle().apply { putBoolean(EXTRA_RESULT_OK, false) })
                 return
             }
+            // The window is initialized asynchronously on the system handler.
+            // Do not grant control until its actual native surface is attached.
+            var ready = false
+            var attempts = 0
+            while (!ready && attempts < 40) {
+                ready = LMOFreeformServiceManager.getWindowBounds(instanceId) != null
+                if (!ready) {
+                    try {
+                        Thread.sleep(50)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        break
+                    }
+                }
+                attempts++
+            }
+            if (!ready) {
+                LMOFreeformServiceManager.removeWindowInstance(instanceId)
+                finish(Bundle().apply { putBoolean(EXTRA_RESULT_OK, false) })
+                return
+            }
             val token = UUID.randomUUID().toString()
             grants[token] = Grant(instanceId, uid)
             finish(Bundle().apply {
