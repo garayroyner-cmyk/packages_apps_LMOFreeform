@@ -522,9 +522,15 @@ class FreeformWindow(
 
     fun currentBounds(): Rect {
         val root = freeformRootView
-        val width = root?.width?.takeIf { it > 0 } ?: freeformConfig.width
-        val height = root?.height?.takeIf { it > 0 } ?: freeformConfig.height
-        // LMO uses CENTER gravity: convert LayoutParams offsets to screen-space bounds.
+        val outer = freeformWindowView
+        val width = outer?.width?.takeIf { it > 0 }
+            ?: root?.width?.takeIf { it > 0 }
+            ?: freeformConfig.width
+        val chromeHeight = (topBarView?.height ?: 0) + (bottomBarView?.height ?: 0)
+        val height = outer?.height?.takeIf { it > 0 }
+            ?: ((root?.height?.takeIf { it > 0 } ?: freeformConfig.height) + chromeHeight)
+        // LMO uses CENTER gravity: expose the complete chrome + content surface
+        // in the same screen-space coordinate system consumed by HyperFloat.
         val left = defaultDisplayWidth / 2 + windowParams.x - width / 2
         val top = defaultDisplayHeight / 2 + windowParams.y - height / 2
         return Rect(left, top, left + width, top + height)
@@ -536,8 +542,9 @@ class FreeformWindow(
         val layout = freeformWindowView ?: freeformLayout ?: return false
         val apply = Runnable {
             runCatching {
+                val chromeHeight = (topBarView?.height ?: 0) + (bottomBarView?.height ?: 0)
                 freeformConfig.width = bounds.width()
-                freeformConfig.height = bounds.height()
+                freeformConfig.height = (bounds.height() - chromeHeight).coerceAtLeast(1)
                 measureScale()
                 root.layoutParams = root.layoutParams.apply {
                     width = freeformConfig.width
