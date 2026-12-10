@@ -102,7 +102,7 @@ class FreeformTaskStackListener(
         }
     }
 
-    override fun onTaskRequestedOrientationChanged(taskId: Int, requestedOrientation: Int) {
+    override fun onActivityRequestedOrientationChanged(taskId: Int, requestedOrientation: Int) {
         if (taskId == this.taskId) {
             dlog(TAG, "onTaskRequestedOrientationChanged: $requestedOrientation")
             val max = max(window.freeformConfig.width, window.freeformConfig.height)
